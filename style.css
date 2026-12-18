@@ -1,0 +1,149 @@
+:root {
+  --paper-bg: #f2efe9;
+  --ink: #2c2825;
+  --accent-yellow: #ffd13b;
+  --accent-blue: #2f6df6;
+  --accent-green: #1fa36b;
+  --accent-red: #e5484d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Nunito', sans-serif;
+  color: var(--ink);
+  background-color: var(--paper-bg);
+  background-image: radial-gradient(rgba(44, 40, 37, 0.16) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif;
+}
+
+.sketch-card {
+  background-color: #ffffff;
+  border: 2.5px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  border-radius: 16px;
+}
+
+.sketch-card-sm {
+  background-color: #ffffff;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  border-radius: 12px;
+}
+
+.sketch-btn {
+  border: 2px solid var(--ink);
+  box-shadow: 2.5px 2.5px 0 var(--ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.sketch-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3.5px 3.5px 0 var(--ink);
+}
+
+.sketch-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0.5px 0.5px 0 var(--ink);
+}
+
+.sketch-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: 1.5px 1.5px 0 rgba(44, 40, 37, 0.45);
+}
+
+.sketch-input {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: #fffdf9;
+  transition: box-shadow 0.15s ease;
+}
+
+.sketch-input:focus {
+  outline: none;
+  box-shadow: 3px 3px 0 var(--accent-yellow);
+}
+
+.mirror-video {
+  transform: scaleX(-1);
+}
+
+#draw-canvas {
+  touch-action: none;
+  background-color: #ffffff;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 2px solid var(--ink);
+  transition: transform 0.12s ease;
+  cursor: pointer;
+}
+
+.color-swatch.active {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--ink);
+}
+
+.players-strip {
+  scrollbar-width: thin;
+  scrollbar-color: #2c2825 #e8e2d7;
+}
+
+.players-strip::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.players-strip::-webkit-scrollbar-track {
+  background: #e8e2d7;
+  border-radius: 999px;
+}
+
+.players-strip::-webkit-scrollbar-thumb {
+  background: #2c2825;
+  border-radius: 999px;
+}
+
+@media (max-width: 1023px) {
+  .players-responsive-strip {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 0.75rem;
+    padding-bottom: 0.35rem;
+  }
+
+  .players-responsive-strip > .player-card {
+    flex: 0 0 185px;
+    scroll-snap-align: start;
+  }
+}
+
+.desktop-cam-top .players-responsive-strip {
+  display: flex;
+  flex-direction: row;
+  overflow-x: auto;
+  gap: 0.75rem;
+  padding-bottom: 0.35rem;
+}
+
+.desktop-cam-top .players-responsive-strip > .player-card {
+  flex: 0 0 205px;
+}

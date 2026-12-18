@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoratCoret — Gambar &amp; Tebak Real-Time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#f2efe9',
+            ink: '#2c2825',
+            sketchYellow: '#ffd13b',
+            sketchBlue: '#2f6df6',
+            sketchGreen: '#1fa36b',
+            sketchRed: '#e5484d'
+          },
+          fontFamily: {
+            display: ['Nunito', 'Plus Jakarta Sans', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'Nunito', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="text-ink antialiased">
+  <!-- Banner Cold Start / Status Koneksi Server -->
+  <div
+    id="cold-start-banner"
+    class="sticky top-0 z-50 bg-sketchYellow border-b-2 border-ink px-4 py-2.5 flex items-center justify-center gap-3 text-sm font-bold text-ink"
+  >
+    <i class="fa-solid fa-spinner fa-spin text-base"></i>
+    <span id="cold-start-text">
+      Menghubungkan ke server game... tunggu 30–60 detik jika server baru bangun.
+    </span>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div
+    id="toast-container"
+    class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-2"
+  ></div>
+
+  <!-- HALAMAN LOBBY RINGKAS -->
+  <main id="lobby-view" class="min-h-[calc(100vh-44px)] flex items-center justify-center p-4">
+    <section class="sketch-card w-full max-w-lg p-6 sm:p-8 bg-white">
+      <div class="flex items-center justify-between gap-3 mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-sketchYellow border-2 border-ink flex items-center justify-center shadow-[2px_2px_0_#2c2825]">
+            <i class="fa-solid fa-pencil text-xl text-ink"></i>
+          </div>
+          <div>
+            <h1 class="text-3xl font-black tracking-tight text-ink leading-none">CoratCoret</h1>
+            <p class="text-xs font-semibold text-ink/70 mt-1">
+              Buku Sketsa Multiplayer • Gambar, Tebak, &amp; Ngobrol
+            </p>
+          </div>
+        </div>
+        <span
+          id="lobby-conn-badge"
+          class="text-xs font-extrabold px-2.5 py-1 rounded-full border-2 border-ink bg-paper"
+        >
+          Menghubungkan...
+        </span>
+      </div>
+
+      <div class="space-y-5">
+        <div>
+          <label for="input-username" class="block text-sm font-extrabold mb-1.5">
+            Nama Pemain
+          </label>
+          <input
+            id="input-username"
+            type="text"
+            maxlength="24"
+            placeholder="Contoh: RakaSketsa"
+            class="sketch-input w-full px-3.5 py-2.5 text-base font-bold"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button
+            id="btn-create-room"
+            type="button"
+            class="sketch-btn bg-sketchYellow text-ink font-extrabold py-3 px-4 rounded-xl flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-plus"></i>
+            <span>Buat Room Baru</span>
+          </button>
+
+          <div class="flex items-center gap-2">
+            <label for="select-duration" class="text-xs font-bold whitespace-nowrap">Durasi:</label>
+            <select
+              id="select-duration"
+              class="sketch-input w-full px-2.5 py-2.5 text-sm font-bold"
+            >
+              <option value="60">60 detik</option>
+              <option value="75" selected>75 detik</option>
+              <option value="90">90 detik</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t-2 border-dashed border-ink/25"></div>
+          <span class="mx-3 text-xs font-extrabold uppercase tracking-wider text-ink/60">
+            atau gabung room
+          </span>
+          <div class="flex-grow border-t-2 border-dashed border-ink/25"></div>
+        </div>
+
+        <form id="form-join-room" class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="input-room-code"
+            type="text"
+            maxlength="8"
+            placeholder="Kode Room (mis. K7M9PX)"
+            class="sketch-input flex-1 px-3.5 py-2.5 text-base font-extrabold uppercase tracking-widest"
+          />
+          <button
+            id="btn-join-room"
+            type="submit"
+            class="sketch-btn bg-sketchBlue text-white font-extrabold py-2.5 px-5 rounded-xl flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span>Gabung</span>
+          </button>
+        </form>
+
+        <div class="bg-paper border-2 border-ink/20 rounded-xl p-3 text-xs font-semibold text-ink/80 space-y-1">
+          <p><i class="fa-solid fa-volume-xmark text-sketchRed mr-1.5"></i>Audio otomatis dikunci saat fase menggambar agar tidak bocor.</p>
+          <p><i class="fa-solid fa-comments text-sketchGreen mr-1.5"></i>Saat ronde selesai, kamera &amp; mikrofon otomatis terbuka untuk sesi obrolan!</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- HALAMAN PERMAINAN -->
+  <div id="game-view" class="hidden min-h-screen flex flex-col p-2.5 sm:p-4 max-w-[1440px] mx-auto gap-3">
+    <!-- HEADER GAME -->
+    <header class="sketch-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 bg-white">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-sketchYellow border-2 border-ink flex items-center justify-center">
+            <i class="fa-solid fa-pencil text-sm"></i>
+          </div>
+          <span class="font-display font-black text-xl tracking-tight">CoratCoret</span>
+        </div>
+
+        <button
+          id="btn-copy-room"
+          type="button"
+          title="Salin kode room"
+          class="sketch-btn bg-paper px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold flex items-center gap-1.5"
+        >
+          <span class="text-ink/60">ROOM:</span>
+          <span id="header-room-code" class="tracking-wider text-sketchBlue">------</span>
+          <i class="fa-regular fa-copy text-xs"></i>
+        </button>
+
+        <div class="px-3 py-1.5 rounded-lg border-2 border-ink bg-sketchYellow/40 text-xs sm:text-sm font-extrabold">
+          Ronde <span id="header-round-num">0</span>
+        </div>
+      </div>
+
+      <!-- Banner Status Audio -->
+      <div
+        id="audio-status-banner"
+        class="px-3 py-1.5 rounded-xl border-2 border-ink text-xs sm:text-sm font-extrabold flex items-center gap-2 bg-sketchGreen text-white"
+      >
+        <i id="audio-status-icon" class="fa-solid fa-microphone"></i>
+        <span id="audio-status-text">Audio Terbuka - Sesi Obrolan</span>
+      </div>
+
+      <!-- Kontrol Media & Tata Letak -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btn-toggle-mic"
+          type="button"
+          class="sketch-btn bg-white px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5"
+        >
+          <i id="icon-mic" class="fa-solid fa-microphone-slash"></i>
+          <span id="label-mic">Mic Mati</span>
+        </button>
+
+        <button
+          id="btn-toggle-cam"
+          type="button"
+          class="sketch-btn bg-white px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5"
+        >
+          <i id="icon-cam" class="fa-solid fa-video-slash"></i>
+          <span id="label-cam">Kamera Mati</span>
+        </button>
+
+        <button
+          id="btn-toggle-layout"
+          type="button"
+          class="hidden lg:flex sketch-btn bg-paper px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold items-center gap-1.5"
+        >
+          <i class="fa-solid fa-table-columns"></i>
+          <span id="label-layout">Cam: Samping</span>
+        </button>
+
+        <button
+          id="btn-leave-room"
+          type="button"
+          title="Keluar dari room"
+          class="sketch-btn bg-sketchRed text-white px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5"
+        >
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+          <span class="hidden sm:inline">Keluar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KONTAINER UTAMA -->
+    <div id="game-layout-grid" class="flex-1 flex flex-col lg:flex-row gap-3 min-h-0">
+      <!-- PANEL KIRI / STRIP ATAS: PEMAIN & KAMERA WEBRTC -->
+      <aside
+        id="players-panel"
+        class="sketch-card p-3 bg-white lg:w-72 xl:w-80 shrink-0 flex flex-col gap-2.5"
+      >
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-black text-base flex items-center gap-2">
+            <i class="fa-solid fa-users text-sketchBlue"></i>
+            <span>Pemain (<span id="player-count">0</span>)</span>
+          </h2>
+          <span class="text-[11px] font-bold text-ink/60 lg:hidden">Geser &rarr;</span>
+        </div>
+
+        <div
+          id="players-list"
+          class="players-strip players-responsive-strip lg:flex lg:flex-col lg:gap-2.5 lg:overflow-y-auto lg:max-h-[calc(100vh-180px)]"
+        ></div>
+      </aside>
+
+      <!-- AREA KANAN: KANVAS + TEBAKAN & OBROLAN -->
+      <div class="flex-1 flex flex-col gap-3 min-w-0">
+        <!-- AREA KANAN ATAS: INFO GILIRAN, KANVAS, TOOLBAR, OVERLAY SESI OBROLAN -->
+        <section class="sketch-card p-3 sm:p-4 bg-white relative flex flex-col gap-3">
+          <!-- Bar Info Giliran, Petunjuk Kata, & Timer -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-dashed border-ink/20">
+            <div class="flex items-center gap-2 min-w-0">
+              <span
+                id="turn-status-badge"
+                class="px-2.5 py-1 rounded-lg border-2 border-ink bg-sketchYellow text-xs font-extrabold uppercase"
+              >
+                Lobby
+              </span>
+              <p id="turn-info-text" class="text-sm font-bold truncate">
+                Menunggu Host memulai permainan...
+              </p>
+            </div>
+
+            <!-- Petunjuk Kata / Kata Rahasia -->
+            <div class="flex items-center gap-2 mx-auto sm:mx-0">
+              <span id="word-category-pill" class="hidden text-[11px] font-extrabold px-2 py-0.5 rounded-full border border-ink bg-paper"></span>
+              <div
+                id="word-display"
+                class="px-3.5 py-1 rounded-xl border-2 border-ink bg-paper font-display font-black text-base sm:text-xl tracking-[0.18em] text-center"
+              >
+                MENUNGGU
+              </div>
+            </div>
+
+            <!-- Timer & Tombol Mulai Host -->
+            <div class="flex items-center gap-2">
+              <button
+                id="btn-start-game"
+                type="button"
+                class="hidden sketch-btn bg-sketchGreen text-white px-4 py-1.5 rounded-xl text-sm font-extrabold flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-play"></i>
+                <span>Mulai Main</span>
+              </button>
+
+              <div
+                id="timer-badge"
+                class="w-12 h-10 rounded-xl border-2 border-ink bg-white flex items-center justify-center font-display font-black text-lg"
+              >
+                <span id="timer-number">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kanvas Gambar Responsif -->
+          <div
+            id="canvas-stage"
+            class="relative w-full aspect-[4/3] md:aspect-[16/9] rounded-xl border-2 border-ink overflow-hidden bg-white"
+          >
+            <canvas id="draw-canvas"></canvas>
+
+            <!-- Pesan Lobby di atas Kanvas -->
+            <div
+              id="canvas-lobby-overlay"
+              class="absolute inset-0 bg-paper/90 backdrop-blur-[1px] flex flex-col items-center justify-center text-center p-4 gap-3"
+            >
+              <div class="w-14 h-14 rounded-2xl bg-sketchYellow border-2 border-ink flex items-center justify-center shadow-[3px_3px_0_#2c2825]">
+                <i class="fa-solid fa-palette text-2xl"></i>
+              </div>
+              <h3 class="font-display font-black text-xl sm:text-2xl">Siap CoratCoret?</h3>
+              <p id="lobby-overlay-hint" class="text-sm font-semibold text-ink/75 max-w-md">
+                Ajak minimal 2 pemain ke room ini. Host dapat menekan tombol Mulai Main kapan saja!
+              </p>
+            </div>
+
+            <!-- Overlay Sesi Obrolan (Muncul Otomatis saat Ronde Selesai) -->
+            <div
+              id="chat-session-overlay"
+              class="hidden absolute inset-0 z-20 bg-paper/95 p-3 sm:p-5 flex flex-col gap-3 overflow-y-auto"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border-2 border-ink bg-sketchGreen text-white text-xs font-extrabold">
+                    <i class="fa-solid fa-microphone"></i>
+                    Audio Terbuka — Sesi Obrolan
+                  </span>
+                  <h3 class="font-display font-black text-lg sm:text-xl mt-1">
+                    Ronde Selesai! Waktunya Mengobrol
+                  </h3>
+                </div>
+
+                <div id="host-next-wrapper" class="flex items-center gap-2">
+                  <button
+                    id="btn-next-game"
+                    type="button"
+                    class="hidden sketch-btn bg-sketchYellow text-ink px-4 py-2 rounded-xl text-sm font-extrabold flex items-center gap-2"
+                  >
+                    <i class="fa-solid fa-forward-step"></i>
+                    <span>Lanjutkan Permainan Berikutnya</span>
+                  </button>
+                  <span
+                    id="guest-waiting-label"
+                    class="text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl border-2 border-ink/30 bg-white text-ink/75"
+                  >
+                    Menunggu Host melanjutkan permainan...
+                  </span>
+                </div>
+              </div>
+
+              <!-- Grid Kamera Diperbesar saat Sesi Obrolan -->
+              <div
+                id="overlay-cam-grid"
+                class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 flex-1 items-start content-start"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Bilah Hitung Mundur (Timer Bar) -->
+          <div class="w-full h-3 rounded-full border-2 border-ink bg-paper overflow-hidden">
+            <div
+              id="timer-bar-fill"
+              class="h-full bg-sketchGreen transition-all duration-300"
+              style="width: 100%;"
+            ></div>
+          </div>
+
+          <!-- Toolbar Alat Gambar -->
+          <div
+            id="draw-toolbar"
+            class="hidden flex-wrap items-center justify-between gap-2.5 pt-1"
+          >
+            <!-- Palet Warna -->
+            <div id="color-palette" class="flex flex-wrap items-center gap-1.5">
+              <button type="button" class="color-swatch active" data-color="#2c2825" style="background:#2c2825" title="Hitam"></button>
+              <button type="button" class="color-swatch" data-color="#e5484d" style="background:#e5484d" title="Merah"></button>
+              <button type="button" class="color-swatch" data-color="#2f6df6" style="background:#2f6df6" title="Biru"></button>
+              <button type="button" class="color-swatch" data-color="#1fa36b" style="background:#1fa36b" title="Hijau"></button>
+              <button type="button" class="color-swatch" data-color="#ffd13b" style="background:#ffd13b" title="Kuning"></button>
+              <button type="button" class="color-swatch" data-color="#ff8a3d" style="background:#ff8a3d" title="Oranye"></button>
+              <button type="button" class="color-swatch" data-color="#7c5cff" style="background:#7c5cff" title="Ungu"></button>
+              <button type="button" class="color-swatch" data-color="#8b5a2b" style="background:#8b5a2b" title="Cokelat"></button>
+            </div>
+
+            <!-- Ukuran Kuas & Alat -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-2 bg-paper border-2 border-ink rounded-xl px-2.5 py-1">
+                <i class="fa-solid fa-circle text-[10px]"></i>
+                <input
+                  id="brush-size-slider"
+                  type="range"
+                  min="2"
+                  max="28"
+                  value="6"
+                  class="w-20 sm:w-24 accent-ink cursor-pointer"
+                />
+                <span id="brush-size-value" class="text-xs font-extrabold w-5 text-right">6</span>
+              </div>
+
+              <button
+                id="tool-brush"
+                type="button"
+                class="sketch-btn bg-sketchYellow px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-paintbrush"></i>
+                <span>Kuas</span>
+              </button>
+
+              <button
+                id="tool-eraser"
+                type="button"
+                class="sketch-btn bg-white px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-eraser"></i>
+                <span>Penghapus</span>
+              </button>
+
+              <button
+                id="tool-undo"
+                type="button"
+                class="sketch-btn bg-white px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>Undo</span>
+              </button>
+
+              <button
+                id="tool-clear"
+                type="button"
+                class="sketch-btn bg-sketchRed text-white px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-trash-can"></i>
+                <span>Bersihkan</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- AREA KANAN BAWAH: TEBAK JAWABAN & OBROLAN ROOM -->
+        <section class="sketch-card p-3 bg-white flex flex-col gap-2.5 flex-1 min-h-[260px]">
+          <!-- Tab Switcher Mobile -->
+          <div class="grid grid-cols-2 gap-2 md:hidden">
+            <button
+              id="tab-btn-guess"
+              type="button"
+              class="sketch-btn bg-sketchYellow py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5"
+            >
+              <i class="fa-solid fa-lightbulb"></i>
+              <span>Tebak Jawaban</span>
+            </button>
+            <button
+              id="tab-btn-chat"
+              type="button"
+              class="sketch-btn bg-white py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5"
+            >
+              <i class="fa-solid fa-comments"></i>
+              <span>Obrolan Room</span>
+            </button>
+          </div>
+
+          <!-- 2 Kolom Berdampingan di Desktop, Tab di Mobile -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 min-h-0">
+            <!-- KOLOM TEBAK JAWABAN -->
+            <div id="guess-panel" class="flex flex-col border-2 border-ink rounded-xl bg-paper/50 p-2.5 h-64 md:h-72">
+              <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-ink/20">
+                <h3 class="font-display font-black text-sm flex items-center gap-1.5">
+                  <i class="fa-solid fa-lightbulb text-sketchYellow"></i>
+                  <span>Tebak Jawaban</span>
+                </h3>
+                <span class="text-[11px] font-bold text-ink/60">Khusus fase gambar</span>
+              </div>
+
+              <div id="guess-messages" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs sm:text-sm"></div>
+
+              <form id="form-guess" class="mt-2 flex gap-2">
+                <input
+                  id="input-guess"
+                  type="text"
+                  maxlength="120"
+                  placeholder="Ketik tebakanmu..."
+                  class="sketch-input flex-1 px-3 py-2 text-xs sm:text-sm font-semibold"
+                />
+                <button
+                  id="btn-send-guess"
+                  type="submit"
+                  class="sketch-btn bg-sketchGreen text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold"
+                >
+                  Tebak
+                </button>
+              </form>
+            </div>
+
+            <!-- KOLOM OBROLAN ROOM -->
+            <div id="chat-panel" class="hidden md:flex flex-col border-2 border-ink rounded-xl bg-paper/50 p-2.5 h-64 md:h-72">
+              <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-ink/20">
+                <h3 class="font-display font-black text-sm flex items-center gap-1.5">
+                  <i class="fa-solid fa-comments text-sketchBlue"></i>
+                  <span>Obrolan Room</span>
+                </h3>
+                <span class="text-[11px] font-bold text-ink/60">Diskusi santai</span>
+              </div>
+
+              <div id="chat-messages" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs sm:text-sm"></div>
+
+              <form id="form-chat" class="mt-2 flex gap-2">
+                <input
+                  id="input-chat"
+                  type="text"
+                  maxlength="200"
+                  placeholder="Tulis pesan obrolan..."
+                  class="sketch-input flex-1 px-3 py-2 text-xs sm:text-sm font-semibold"
+                />
+                <button
+                  id="btn-send-chat"
+                  type="submit"
+                  class="sketch-btn bg-sketchBlue text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold"
+                >
+                  Kirim
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="./config.js"></script>
+  <script src="./webrtc.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
